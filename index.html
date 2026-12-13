@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8bit Audio Converter</title>
+<style>
+:root{color-scheme:dark;--bg:#080b18;--panel:#11182b;--panel2:#0c1222;--cyan:#45f3ff;--blue:#5387ff;--pink:#ff4fd8;--text:#eaf6ff;--muted:#91a5c4;--line:#263754}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#162a52 0,transparent 42%),radial-gradient(ellipse at 100% 15%,#32164a 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:28px 20px 18px;text-align:center;border-bottom:1px solid #22304c;background:#080d1bd9}
+.logo{font-weight:900;letter-spacing:.14em;font-size:clamp(25px,5vw,42px);text-shadow:0 0 18px #45f3ff80}.logo span{color:var(--cyan)}.sub{color:var(--muted);letter-spacing:.18em;font-size:11px;margin-top:4px}
+main{width:min(1040px,calc(100% - 28px));margin:24px auto 50px;display:grid;gap:16px}
+.card{background:linear-gradient(145deg,#151e34ed,#0c1324f2);border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 10px 35px #0005}
+h2{font-size:14px;letter-spacing:.12em;color:var(--cyan);margin:0 0 15px;text-transform:uppercase}
+.drop{border:1px dashed #42658a;border-radius:13px;padding:27px 15px;text-align:center;background:#0b1427;cursor:pointer;transition:.2s}.drop:hover,.drop.drag{border-color:var(--cyan);box-shadow:0 0 22px #45f3ff20}
+.drop strong{display:block;font-size:17px}.drop small{color:var(--muted)}input[type=file]{display:none}
+.fileline{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:12px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.control{background:#0b1222;border:1px solid #243652;border-radius:12px;padding:13px}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:650;font-size:13px;margin-bottom:8px}output{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cyan)}select,button{font:inherit}
+select{background:#101c31;color:var(--text);border:1px solid #344a6a;border-radius:8px;padding:9px;width:100%}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.check{display:flex;align-items:center;gap:9px;padding:11px;background:#0b1222;border:1px solid #243652;border-radius:10px;font-size:13px}.check input{accent-color:var(--cyan);width:17px;height:17px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}.btn{border:1px solid #3a6380;background:#142641;color:var(--text);padding:11px 16px;border-radius:10px;cursor:pointer;font-weight:700;transition:.18s}.btn:hover:not(:disabled){transform:translateY(-1px);border-color:var(--cyan);box-shadow:0 0 17px #45f3ff30}.primary{background:linear-gradient(100deg,#087e9a,#3659c9);border-color:#4feaff}.pink{border-color:#9c4a9b;background:#321b43}.btn:disabled{opacity:.38;cursor:not-allowed}
+.playerrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #24334c}.playerrow:last-child{border:0}.playerrow audio{width:100%;height:34px}.tag{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+.status{min-height:22px;color:var(--cyan);font-size:13px;margin-top:10px}.meter{height:5px;background:#1b2942;border-radius:9px;overflow:hidden;margin-top:9px}.meter>div{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .15s}
+.note{font-size:12px;color:var(--muted);margin:12px 0 0}.footer{text-align:center;color:#7185a4;font-size:11px;padding:0 10px 30px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.card{padding:15px}.playerrow{grid-template-columns:1fr}.playerrow audio{max-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="logo"><span>8BIT</span> AUDIO CONVERTER</div><div class="sub">RETRO SOUND LAB // BROWSER EDITION</div></header>
+<main>
+<section class="card">
+<h2>01 / Import Audio</h2>
+<label class="drop" id="drop"><strong>音声ファイルを選択 / ドラッグ＆ドロップ</strong><small>MP3・WAV・OGG（ブラウザがデコードできる形式）</small><input id="file" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/*"></label>
+<div class="fileline"><span id="filename">ファイル未選択</span><span id="duration">--:--</span></div>
+</section>
+<section class="card">
+<h2>02 / Bit & Sample Settings</h2>
+<div class="grid">
+<div class="control"><label for="bits">ビット深度 <output id="bitsVal">8 bit</output></label><input id="bits" type="range" min="1" max="32" value="8"></div>
+<div class="control"><label for="rate">サンプルレート <output id="rateVal">11025 Hz</output></label><select id="rate"><option value="4000">4000 Hz</option><option value="8000">8000 Hz</option><option value="11025" selected>11025 Hz</option><option value="16000">16000 Hz</option><option value="22050">22050 Hz</option><option value="32000">32000 Hz</option><option value="44100">44100 Hz</option><option value="48000">48000 Hz</option><option value="original">元のサンプルレート</option></select></div>
+<div class="control"><label for="volume">出力音量 <output id="volumeVal">100%</output></label><input id="volume" type="range" min="0" max="200" value="100"></div>
+<div class="control"><label for="noise">Noise量 <output id="noiseVal">3%</output></label><input id="noise" type="range" min="0" max="30" value="3"></div>
+<div class="control"><label for="square">矩形波風ミックス <output id="squareVal">25%</output></label><input id="square" type="range" min="0" max="100" value="25"></div>
+</div>
+<p class="note">※ 1〜32bitは量子化の精度設定。32bitでは元音声に近い音になります。サンプルレートを下げると、よりレトロな質感になります。</p>
+</section>
+<section class="card">
+<h2>03 / Effects</h2>
+<div class="checks">
+<label class="check"><input id="crush" type="checkbox" checked> Bit Crush（ビット量子化）</label>
+<label class="check"><input id="down" type="checkbox" checked> Downsampling（間引き）</label>
+<label class="check"><input id="noiseOn" type="checkbox"> Noise追加</label>
+<label class="check"><input id="squareOn" type="checkbox"> 矩形波風エフェクト</label>
+</div>
+</section>
+<section class="card">
+<h2>04 / Preview</h2>
+<div class="playerrow"><div><div class="tag">ORIGINAL / INPUT</div><strong>変換前</strong></div><audio id="original" controls></audio></div>
+<div class="playerrow"><div><div class="tag">PROCESSED / OUTPUT</div><strong>変換後</strong></div><audio id="processed" controls></audio></div>
+<div class="actions"><button class="btn primary" id="convert" disabled>▶ 変換して試聴</button><button class="btn" id="reset" disabled>設定を初期値に戻す</button></div>
+<div class="meter"><div id="progress"></div></div><div class="status" id="status" role="status">音声ファイルを読み込んでください。</div>
+</section>
+<section class="card">
+<h2>05 / Export</h2>
+<div class="grid">
+<div class="control"><label for="format">出力形式</label><select id="format"><option value="wav">WAV</option><option value="mp3">MP3</option></select></div>
+<div class="control"><label for="mp3rate">MP3ビットレート</label><select id="mp3rate"><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select></div>
+</div>
+<div class="actions" style="margin-top:13px"><button class="btn primary" id="export" disabled>↓ 音声を書き出す</button></div>
+<p class="note">MP3書き出しには初回のみ lamejs をCDNから読み込みます。WAV書き出しはオフラインでも利用できます。</p>
+</section>
+</main>
+<div class="footer">8BIT AUDIO CONVERTER v1.0 · Audio is processed locally in your browser.</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let audioCtx, decoded=null, processedBuffer=null, originalUrl=null, processedUrl=null, fileName='audio';
+const setStatus = s => $('status').textContent=s;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function fmt(s){if(!Number.isFinite(s))return '--:--';return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;}
+function updateLabels(){
+ $('bitsVal').textContent=$('bits').value+' bit';
+ $('rateVal').textContent=$('rate').value==='original'?'Original':$('rate').value+' Hz';
+ $('volumeVal').textContent=$('volume').value+'%';
+ $('noiseVal').textContent=$('noise').value+'%';
+ $('squareVal').textContent=$('square').value+'%';
+}
+['bits','rate','volume','noise','square'].forEach(id=>$(id).addEventListener('input',updateLabels)); updateLabels();
+async function context(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')await audioCtx.resume();return audioCtx;}
+function revoke(url){if(url)URL.revokeObjectURL(url);}
+async function loadFile(file){
+ if(!file)return;
+ if(!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|oga|m4a|aac|flac)$/i.test(file.name)){setStatus('音声ファイルを選択してください。');return;}
+ setStatus('音声を読み込み中…');$('convert').disabled=true;$('export').disabled=true;
+ try{
+  const ctx=await context(), bytes=await file.arrayBuffer();
+  decoded=await ctx.decodeAudioData(bytes.slice(0));
+  fileName=file.name.replace(/\.[^.]+$/,'')||'audio';
+  revoke(originalUrl);originalUrl=URL.createObjectURL(file);$('original').src=originalUrl;
+  $('filename').textContent=file.name;$('duration').textContent=fmt(decoded.duration);
+  $('convert').disabled=false;$('reset').disabled=false;
+  processedBuffer=null;revoke(processedUrl);processedUrl=null;$('processed').removeAttribute('src');
+  setStatus(`読み込み完了 · ${decoded.numberOfChannels}ch / ${decoded.sampleRate} Hz`);
+ }catch(e){decoded=null;setStatus('読み込みに失敗しました。この形式はブラウザでデコードできない可能性があります。');console.error(e);}
+}
+$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');loadFile(e.dataTransfer.files[0])});
+drop.addEventListener('click',e=>{if(e.target.tagName!=='INPUT')$('file').click()});
+
+function processAudio(){
+ const rate=$('rate').value==='original'?decoded.sampleRate:Number($('rate').value);
+ const ratio=Math.max(1,Math.round(decoded.sampleRate/rate));
+ const length=Math.ceil(decoded.length/ratio);
+ const out=new AudioBuffer({length,sampleRate:decoded.sampleRate,numberOfChannels:decoded.numberOfChannels});
+ const bits=Number($('bits').value), levels=Math.pow(2,bits-1), vol=Number($('volume').value)/100;
+ const useCrush=$('crush').checked,useDown=$('down').checked,useNoise=$('noiseOn').checked,useSquare=$('squareOn').checked;
+ const noiseAmt=Number($('noise').value)/100, squareMix=Number($('square').value)/100;
+ for(let ch=0;ch<decoded.numberOfChannels;ch++){
+  const src=decoded.getChannelData(ch), dst=out.getChannelData(ch);
+  for(let i=0;i<length;i++){
+   const sourceIndex=useDown?Math.min(i*ratio,src.length-1):Math.min(Math.round(i*src.length/length),src.length-1);
+   let v=src[sourceIndex];
+   if(useCrush && bits<32)v=Math.round(clamp(v,-1,1)*(levels-1))/(levels-1);
+   if(useSquare){const sq=v>=0?1:-1;v=v*(1-squareMix)+sq*Math.abs(v)*squareMix;}
+   if(useNoise && noiseAmt>0)v+=(Math.random()*2-1)*noiseAmt;
+   dst[i]=clamp(v*vol,-1,1);
+  }
+ }
+ return out;
+}
+$('convert').addEventListener('click',()=>{
+ if(!decoded)return;
+ try{
+  setStatus('変換中…');$('progress').style.width='35%';
+  processedBuffer=processAudio();
+  const wav=encodeWav(processedBuffer,16), blob=new Blob([wav],{type:'audio/wav'});
+  revoke(processedUrl);processedUrl=URL.createObjectURL(blob);$('processed').src=processedUrl;
+  $('export').disabled=false;$('progress').style.width='100%';
+  setStatus(`変換完了 · ${processedBuffer.length} samples · ${processedBuffer.sampleRate} Hz`);
+ }catch(e){console.error(e);setStatus('変換中にエラーが発生しました。');}
+});
+$('reset').addEventListener('click',()=>{
+ $('bits').value=8;$('rate').value='11025';$('volume').value=100;$('noise').value=3;$('square').value=25;
+ $('crush').checked=true;$('down').checked=true;$('noiseOn').checked=false;$('squareOn').checked=false;updateLabels();setStatus('設定を初期値に戻しました。再変換してください。');
+});
+function encodeWav(buffer,bits=16){
+ const channels=buffer.numberOfChannels, sampleRate=buffer.sampleRate, bytes=bits/8;
+ const dataLength=buffer.length*channels*bytes, ab=new ArrayBuffer(44+dataLength), view=new DataView(ab);
+ const write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i));};
+ write(0,'RIFF');view.setUint32(4,36+dataLength,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);
+ view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*channels*bytes,true);view.setUint16(32,channels*bytes,true);view.setUint16(34,bits,true);write(36,'data');view.setUint32(40,dataLength,true);
+ let offset=44;
+ for(let i=0;i<buffer.length;i++)for(let ch=0;ch<channels;ch++){
+  const s=clamp(buffer.getChannelData(ch)[i],-1,1);
+  view.setInt16(offset,s<0?s*32768:s*32767,true);offset+=2;
+ }
+ return ab;
+}
+async function loadLame(){
+ if(window.lamejs)return window.lamejs;
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('MP3エンコーダーを読み込めません。ネット接続を確認してください。'));document.head.appendChild(s);});
+ return window.lamejs;
+}
+async function encodeMp3(buffer, kbps){
+ const lame=await loadLame(), channels=Math.min(2,buffer.numberOfChannels), enc=new lame.Mp3Encoder(channels,buffer.sampleRate,kbps), chunks=[];
+ const left=buffer.getChannelData(0), right=channels===2?buffer.getChannelData(1):null, block=1152;
+ const to16=a=>{const b=new Int16Array(a.length);for(let i=0;i<a.length;i++)b[i]=clamp(a[i],-1,1)*32767;return b;};
+ for(let i=0;i<left.length;i+=block){
+  const l=to16(left.subarray(i,Math.min(i+block,left.length)));
+  const r=right?to16(right.subarray(i,Math.min(i+block,right.length))):undefined;
+  const chunk=channels===2?enc.encodeBuffer(l,r):enc.encodeBuffer(l);
+  if(chunk.length)chunks.push(new Int8Array(chunk));
+ }
+ const end=enc.flush();if(end.length)chunks.push(new Int8Array(end));
+ return new Blob(chunks,{type:'audio/mpeg'});
+}
+$('export').addEventListener('click',async()=>{
+ if(!processedBuffer)return;
+ const format=$('format').value, btn=$('export');btn.disabled=true;setStatus(format==='mp3'?'MP3エンコーダーを準備中…':'WAVを書き出し中…');
+ try{
+  let blob;
+  if(format==='wav')blob=new Blob([encodeWav(processedBuffer)],{type:'audio/wav'});
+  else{blob=await encodeMp3(processedBuffer,Number($('mp3rate').value));}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${fileName}_8bit.${format}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  setStatus(`${format.toUpperCase()}を書き出しました。`);
+ }catch(e){console.error(e);setStatus(e.message||'書き出しに失敗しました。');}
+ finally{btn.disabled=false;}
+});
+})();
+</script>
+</body></html>
